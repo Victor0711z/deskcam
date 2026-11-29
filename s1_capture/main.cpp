@@ -1,7 +1,7 @@
 // =============================================================
-// S1 第 1 步：从 C270 拿 10 帧 MJPEG，存成 10 个 jpg 文件
+// S1 视频采集与显示（当前进度：第 1 步，采集并保存 jpg）
 //
-// 编译：make
+// 编译：g++ -O2 -Wall -std=c++17 main.cpp -o cam
 // 运行：./cam                 （默认用 C270 的 by-id 路径）
 //       ./cam /dev/video1     （也可以自己指定设备）
 //
@@ -28,7 +28,7 @@ const int WIDTH       = 1280;
 const int HEIGHT      = 720;
 const int FPS         = 30;
 const int BUFFER_NUM  = 4;    // 4 个"篮子"
-const int FRAME_COUNT = 10;   // 一共存 10 帧
+const int FRAME_COUNT = 60;   // 一共存多少帧
 
 // 一个小工具：调用 ioctl，如果被信号打断（EINTR）就再试一次
 int xioctl(int fd, unsigned long request, void* arg) {
