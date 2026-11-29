@@ -1,0 +1,14 @@
+# 编译产物
+build/
+*.o
+cam
+
+# 程序运行生成的图片和视频
+frame_*.jpg
+*.yuv
+*.h264
+*.mp4
+
+# 编辑器
+.vscode/
+*.swp
