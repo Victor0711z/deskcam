@@ -13,12 +13,13 @@ project(deskcam_s1 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# 把 3 个 .cpp 分别编成 .o，再链接拼成一个程序：build/cam
+# 把 4 个 .cpp 分别编成 .o，再链接拼成一个程序：build/cam
 # （.h 头文件会被 .cpp 通过 #include 引入，不用列在这里）
 add_executable(cam
     main.cpp
     v4l2_capture.cpp
     http_mjpeg.cpp
+    csv_logger.cpp
 )
 
 # 给 g++ 加上优化和警告选项（和之前手敲 g++ -O2 -Wall 一样）
