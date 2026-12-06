@@ -1,0 +1,25 @@
+S2-V1 硬件编解码（普通内存拷贝，单线程）实测记录（2026-12-06）
+
+测试命令：
+  ./s2_hardware/build/cam_s2_hw --mode v1 --duration 35 --csv results/s2/v1/20261206/stats.csv
+
+链路配置：
+  采集：V4L2 mmap（罗技 C270，1280x720@30fps MJPEG，已关闭曝光优先）
+  解码：RK3588 MPP MJPEG 硬解（Task API，MPP_DEC_SET_OUTPUT_FORMAT=NV12，拷到普通 CPU 内存）
+  编码：RK3588 MPP H.264 硬编（拷进硬件缓冲，4000 kbps CBR，GOP 30，无 B 帧，Main Profile）
+  推流：libavformat 58.76（RTSP over TCP → 本机 mediamtx v1.21.3 → WebRTC）
+
+环境条件：
+  CPU 调频策略：ondemand
+  芯片温度（thermal_zone0）：49.0 °C
+
+实测结果（35 秒，1051 帧）：
+  输出帧率：稳定 30.0 fps（最大帧间隔 36.0–36.3 ms）
+  解码耗时（含 1.38 MB DRM→CPU 拷贝）：p50 = 10.56 ms | p99 = 13.28 ms
+  编码耗时（含 1.38 MB CPU→DRM 拷贝）：p50 = 2.43 ms  | p99 = 3.08 ms
+  推流耗时：p50 = 0.18 ms | p99 = 0.64 ms
+  CPU 占用：cam_s2_hw 均值 26.86%（约 0.27 核，pidstat 15s 平均）；mediamtx 4.99%（含浏览器观看）
+  内存占用：RSS 36.5 MB（稳态无增长）
+  ffprobe 校验：h264 (Main), 1280x720, yuv420p, 30/1 fps
+  WebRTC 页面：http://<板子IP>:8889/deskcam/ -> HTTP 200
+  端到端延迟：0.30 秒（300 ms，拍屏实测）
