@@ -1,25 +1,18 @@
-# S2 硬件版本（V1 → V2 → V3）
+# S2 硬件版本（按版本独立目录，方便逐步学习对照）
 
-目标：基于 **RK3588 MPP C API** 逐步叠加**硬件编解码（V1）→ DMA-BUF 零拷贝（V2）→ 多线程流水线（V3）**，通过命令行 `--mode` 单变量对照，量化每项优化相对软件 Baseline（`s2_software/`）的真实提升。
+为了让你先跑通效果、回头再一步步精读代码时不被各种开关和 `if/else` 干扰，`s2_hardware/` 按优化阶梯拆成**完全独立的纯净子工程**：
 
-## 版本演进
-
-| 模式 | 标签 | 解码 / 编码 | 内存与线程 | 验证目标 |
-|---|---|---|---|---|
-| `--mode v1` | `s2-v1` | MPP MJPEG 硬解 + MPP H.264 硬编 | 普通内存拷贝，单线程 | 硬件编解码本身的收益 |
-| `--mode v2` | `s2-v2` | 同上 | DMA-BUF 零拷贝，单线程 | 去掉每帧 1.38 MB 两次拷贝的收益 |
-| `--mode v3` | `s2-v3` | 同上 | DMA-BUF 零拷贝 + 3 线程有界丢旧队列 | 多线程对延迟与稳定性的收益 + 30 分钟长稳 |
-
-## 编译与运行
-
-```bash
-# 终端 1：启动 mediamtx
-cd ~/mediamtx && ./mediamtx
-
-# 终端 2：编译并运行 V1
-cd ~/Desktop/deskcam/s2_hardware
-cmake -B build && cmake --build build
-./build/cam_s2_hw --mode v1 --csv ../results/s2/v1/20261206/stats.csv
+```text
+s2_hardware/
+├── v1_mpp_copy/     # 纯 V1：MPP 硬解 + 硬编（普通内存拷贝，单线程）
+├── v2_zerocopy/     # 纯 V2：MPP 硬解 + 硬编（DMA-BUF 零拷贝，单线程）
+└── v3_pipeline/     # 纯 V3：MPP + DMA-BUF 零拷贝 + 3 线程有界丢旧队列（待建）
 ```
 
-浏览器打开 `http://<板子IP>:8889/deskcam` 观看 WebRTC 实时画面，按 `Ctrl+C` 停止。
+## 学习导读：如何对比每一层优化改了什么？
+
+- **看 V0 → V1（硬件编解码）**：对比 `s2_software/cpu_decoder.cpp` & `x264_encoder.cpp` vs `v1_mpp_copy/rk/mpp_decoder.cpp` & `mpp_encoder.cpp`
+- **看 V1 → V2（DMA-BUF 零拷贝）**：只需看两处（其余文件完全一致）：
+  1. `v2_zerocopy/rk/mpp_decoder.cpp` 末尾的 **零拷贝导出**（传 `dma_fd` + `Frame::holder` 自动归还显存）
+  2. `v2_zerocopy/rk/mpp_encoder.cpp` 的 `encode()` 中 **零拷贝导入**（`mpp_buffer_import_with_tag`）
+- **看 V2 → V3（多线程流水线）**：待 V3 建好后对比 `v2_zerocopy/main.cpp` vs `v3_pipeline/main.cpp` & `bounded_queue.h`
